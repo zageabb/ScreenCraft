@@ -1,6 +1,8 @@
 # DEV-020 — ScreenCraft V2 deployment graph, design gate
 
-**Status: BLOCKED — review-only design, no executable `uda.v2.yaml` yet.**
+**Status: REVIEWED — native V2 deployment deferred; normal application development unblocked.**
+
+On 5 December 2026 the owner confirmed UDA V2 is operational and approved keeping the existing ScreenCraft deployment unchanged. Repository review confirms the deployment-specific gates below remain applicable. They are tracked separately in #40 and do not block feature issue #39. No executable `uda.v2.yaml`, migration or production activation is authorised. Live host evidence has not been independently inspected.
 
 This evidence comes from `deploy/docker-compose.yml`, `deploy/Dockerfile`,
 `docs/DEPLOYMENT_UBUNTU.md`, and `docs/UDA_AUTHENTICATION.md`.
