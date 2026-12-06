@@ -400,3 +400,6 @@ Branch `fix/dark-theme-token-parity-20261113`:
 - Store deletes the project, shared membership rows and preview sessions atomically, preserving PostgreSQL foreign key integrity. No schema changes required; deletion is permanent, with no restoration facility. User should export `.scraft` first.
 - Added backend API and store regression coverage for permission enforcement, wrong name, stale revision and dependent-row cleanup. CI and manual deployment acceptance are separate gates.
 - This is only ScreenCraft project deletion: no external GitHub/database operations. Ensure existing active Phase 10 work is not displaced.
+
+## Issue #39 — explicit tab ownership (2026-12-06, IN_PROGRESS)
+Backend validates proposed SCRAFT 1.1.0 explicit pages, stable direct-child tab_id and nested ownership; legacy indexed tabs remain unchanged. Archive writer promotes explicit documents to 1.1.0 without downgrading future versions. Regression tests: backend/tests/test_tab_ownership.py (16 cases). CI evidence pending. Canonical proposal: Application-Standard PR #7. Existing core tabs reused, no new dependency. Explicit tab rendering is not yet supported; validator warns. Editor, preview, HTML export parity, user manual and browser acceptance remain mandatory before merge. No deployment changes.
