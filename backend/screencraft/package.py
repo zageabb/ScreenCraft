@@ -151,6 +151,14 @@ def make_document(app: dict, assets: dict | None = None, manifest: dict | None =
     now = datetime.now(timezone.utc).isoformat()
     manifest = dict(manifest or {})
     manifest.setdefault("format_version", "1.0.0")
+    _validate({**manifest, "format": "screencraft", "entry": "application.json"}, app)
+    explicit_tabs = any(
+        node.get("type") == "tabs" and isinstance(node.get("props"), dict)
+        and "pages" in node["props"]
+        for screen in app["screens"] for node in screen.get("nodes", [])
+    )
+    if explicit_tabs and tuple(map(int, manifest["format_version"].split("."))) < (1, 1, 0):
+        manifest["format_version"] = "1.1.0"
     manifest.update({"format": "screencraft", "entry": "application.json"})
     manifest.setdefault("document_id", str(uuid4()))
     manifest.setdefault("document_revision", 1)
