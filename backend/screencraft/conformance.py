@@ -60,6 +60,48 @@ def _image_mime(path):
     return {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}.get(PurePosixPath(path).suffix.lower())
 
 
+
+def validate_tab_ownership(nodes, version, warnings, sid):
+    """Validate opt-in stable tab pages without changing legacy indexed tabs."""
+    containers = {}
+    for node in nodes:
+        props = node.get("props")
+        if node.get("type") != "tabs" or not isinstance(props, dict) or "pages" not in props:
+            continue
+        nid = node["id"]
+        _require(tuple(map(int, version.split("."))) >= (1, 1, 0),
+                 f"Explicit tabs require SCRAFT 1.1.0: {nid}")
+        _require("tab_labels" not in props, f"Conflicting tab representations: {nid}")
+        pages = props["pages"]
+        _require(isinstance(pages, list) and 1 <= len(pages) <= 100
+                 and all(isinstance(page, dict) for page in pages), f"Invalid tab pages: {nid}")
+        ids = [_ident(page.get("id"), "tab page.id") for page in pages]
+        _unique(ids, f"tab page IDs on {nid}")
+        for page in pages:
+            _require(isinstance(page.get("label"), str) and len(page["label"]) <= 200,
+                     f"Invalid tab label: {nid}")
+            for flag in ("enabled", "visible"):
+                _require(flag not in page or isinstance(page[flag], bool), f"Invalid tab {flag}: {nid}")
+            _require("icon" not in page or isinstance(page["icon"], str), f"Invalid tab icon: {nid}")
+        available = [page["id"] for page in pages if page.get("enabled", True) and page.get("visible", True)]
+        _require(props.get("default_tab") in available, f"Invalid default tab: {nid}")
+        for key, allowed in (("position", ("top", "bottom", "left", "right")),
+                             ("appearance", ("standard", "underline", "segmented")),
+                             ("scroll_mode", ("independent", "inherited"))):
+            _require(key not in props or props[key] in allowed, f"Invalid tab {key}: {nid}")
+        for key in ("preserve_state", "remember_selection", "lazy_load"):
+            _require(key not in props or isinstance(props[key], bool), f"Invalid tab {key}: {nid}")
+        containers[nid] = ids
+        warnings.append(f"Screen {sid}: explicit tab ownership on {nid} is validated; editor and export support are pending.")
+    for node in nodes:
+        parent = node.get("parent_id")
+        if parent in containers:
+            _require(node.get("tab_id") in containers[parent], f"Invalid or missing tab ownership: {node['id']}")
+            _require("tab_index" not in (node.get("props") or {}), f"Conflicting tab index: {node['id']}")
+        else:
+            _require("tab_id" not in node, f"Tab ownership requires an explicit tabs parent: {node['id']}")
+
+
 def validate_contract(manifest: dict, app: dict, assets: dict | None = None, *, verify_assets: bool = False):
     """Return warnings for safe unsupported features; raise for invalid references/security.
 
@@ -308,4 +350,5 @@ def validate_contract(manifest: dict, app: dict, assets: dict | None = None, *, 
                     _require(action["target_node"] in idmap, f"Missing action target on {nid}")
                 if kind_action in ("add_mock_row", "delete_mock_row", "set_mock_field"):
                     _require(action.get("dataset_id") in dataset_ids, f"Missing action dataset on {nid}")
+        validate_tab_ownership(nodes, version, warnings, sid)
     return warnings
