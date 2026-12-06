@@ -1,5 +1,5 @@
 export type Action={type:string;target_screen?:string;target_node?:string;dataset_id?:string;text?:string;values?:Record<string,unknown>;field_bindings?:Record<string,string>}
-export type Node={id:string;type:string;parent_id:string|null;props:Record<string,any>;layout:Record<string,any>;style?:Record<string,string>;action?:Action;bindings?:Record<string,any>;responsive?:any[];accessibility?:Record<string,any>}
+export type Node={id:string;type:string;parent_id:string|null;tab_id?:string;props:Record<string,any>;layout:Record<string,any>;style?:Record<string,string>;action?:Action;bindings?:Record<string,any>;responsive?:any[];accessibility?:Record<string,any>}
 export type Screen={id:string;name:string;viewport:{width:number;height:number};layout:Record<string,any>;nodes:Node[];shared_navigation_hidden?:boolean}
 export type Dataset={id:string;columns:{id:string;type:string}[];rows:Record<string,any>[];persistence?:string}
 export type SharedNavItem={id:string;label:string;target_screen?:string;parent_id?:string|null;icon?:string;hidden_on?:string[]};
@@ -14,7 +14,7 @@ export function isContainer(type:string){return type!=='table'&&isSupported(type
 export function isSupported(type:string){return new Set(['text','button','input','select','checkbox','table','image','container','tabs','modal','x-card','x-grid','x-flex','x-toolbar','x-date','x-number','x-textarea','x-kpi','x-chart','x-editable-grid','x-spreadsheet','x-record-detail','x-time','x-radio','x-toggle','x-file-upload','x-search','x-tree','x-list','x-pagination','x-menu','x-breadcrumbs','x-schema-map','x-timeline','x-file-preview','x-diagram','x-accordion','x-wizard','x-sidebar','x-splitter']).has(type)}
 export function descendants(screen:Screen,nodeId:string){const result=new Set<string>();let frontier=[nodeId];while(frontier.length){const id=frontier.pop()!;for(const n of screen.nodes){if(n.parent_id===id&&!result.has(n.id)){result.add(n.id);frontier.push(n.id)}}}return result}
 export function removeNodeTree(doc:Document,screenId:string,nodeId:string){const screen=doc.screens.find(s=>s.id===screenId);if(!screen)return doc;const removed=descendants(screen,nodeId);removed.add(nodeId);return {...doc,screens:doc.screens.map(s=>s.id!==screenId?s:{...s,nodes:s.nodes.filter(n=>!removed.has(n.id)).map(n=>n.action?.target_node&&removed.has(n.action.target_node)?{...n,action:undefined}:n)})}}
-export function reparentNode(doc:Document,screenId:string,nodeId:string,parentId:string|null){const s=doc.screens.find(s=>s.id===screenId);if(!s)return doc;const node=s.nodes.find(n=>n.id===nodeId);if(!node||parentId===nodeId)return doc;if(parentId){const parent=s.nodes.find(n=>n.id===parentId);if(!parent||!isContainer(parent.type)||descendants(s,nodeId).has(parentId))return doc}return updateNode(doc,screenId,nodeId,n=>({...n,parent_id:parentId,layout:{...n.layout,x:24,y:24}}))}
+export function reparentNode(doc:Document,screenId:string,nodeId:string,parentId:string|null){const s=doc.screens.find(s=>s.id===screenId);if(!s)return doc;const node=s.nodes.find(n=>n.id===nodeId);if(!node||parentId===nodeId)return doc;if(parentId){const parent=s.nodes.find(n=>n.id===parentId);if(!parent||!isContainer(parent.type)||descendants(s,nodeId).has(parentId))return doc}return updateNode(doc,screenId,nodeId,n=>assignTabParent({...n,layout:{...n.layout,x:24,y:24}},s.nodes.find(p=>p.id===parentId),parentId))}
 export function reorderScreen(doc:Document,screenId:string,direction:-1|1){const order=[...doc.screen_order];const i=order.indexOf(screenId);const j=i+direction;if(i<0||j<0||j>=order.length)return doc;[order[i],order[j]]=[order[j],order[i]];return {...doc,screen_order:order}}
 /** Remove a screen without orphaning navigation actions or the document entry screen. */
 export function removeScreen(doc:Document,screenId:string):Document {
@@ -28,7 +28,7 @@ export function removeScreen(doc:Document,screenId:string):Document {
  return {...doc,screens,screen_order:order,...(shared_navigation?{shared_navigation}:{}),
    start_screen:doc.start_screen===screenId?(order[0]||screens[0].id):doc.start_screen};
 }
-export function cloneSubtree(screen:Screen,nodeId:string){const ids=descendants(screen,nodeId);ids.add(nodeId);const idMap=new Map([...ids].map(id=>[id,crypto.randomUUID()]));return screen.nodes.filter(n=>ids.has(n.id)).map(n=>({...cloneDoc(n),id:idMap.get(n.id)!,parent_id:n.id===nodeId?null:(n.parent_id?idMap.get(n.parent_id)||null:null),action:n.action?.target_node&&idMap.has(n.action.target_node)?{...n.action,target_node:idMap.get(n.action.target_node)}:n.action}))}
+export function cloneSubtree(screen:Screen,nodeId:string){const ids=descendants(screen,nodeId);ids.add(nodeId);const idMap=new Map([...ids].map(id=>[id,crypto.randomUUID()]));return screen.nodes.filter(n=>ids.has(n.id)).map(n=>({...cloneDoc(n),id:idMap.get(n.id)!,parent_id:n.id===nodeId?null:(n.parent_id?idMap.get(n.parent_id)||null:null),tab_id:n.id===nodeId?undefined:n.tab_id,action:n.action?.target_node&&idMap.has(n.action.target_node)?{...n.action,target_node:idMap.get(n.action.target_node)}:n.action}))}
 
 export const COLLAPSIBLE_TYPES=new Set(['container','x-card','x-grid','x-flex','x-toolbar','x-sidebar','x-splitter']);
 export function defaultSharedNavigation(doc:Document):SharedNavigation{return {enabled:true,position:'left',collapsible:true,initial_collapsed:false,mobile_collapsed:true,items:doc.screen_order.map(id=>({id:'nav-'+crypto.randomUUID().slice(0,8),label:doc.screens.find(s=>s.id===id)?.name||id,target_screen:id}))}}
@@ -41,3 +41,29 @@ export function updateNode(doc:Document,screenId:string,nodeId:string,update:(n:
 export function insertNode(doc:Document,screenId:string,node:Node):Document{return {...doc,screens:doc.screens.map(s=>s.id!==screenId?s:{...s,nodes:[...s.nodes,node]})}}
 export function cloneDoc<T>(doc:T):T{return JSON.parse(JSON.stringify(doc))}
 export const blank:Document={application_palette:{preset:'screencraft'},application_id:'local',name:'Untitled Application',start_screen:'home',default_theme:'light',screen_order:['home'],screens:[{id:'home',name:'Home',viewport:{width:1280,height:800},layout:{mode:'freeform',overflow_x:'auto',overflow_y:'auto'},nodes:[]}],components:[],themes:{light:{tokens:{...palettePresets.screencraft.light}},dark:{tokens:{...palettePresets.screencraft.dark}}},datasets:[],assets:[]};
+
+export type TabPage={id:string;label:string;enabled?:boolean;visible?:boolean;icon?:string};
+export function explicitPages(node?:Node):TabPage[]|undefined{return node?.type==='tabs'&&Array.isArray(node.props.pages)?node.props.pages:undefined}
+export function assignTabParent(node:Node,parent?:Node,parentId:string|null=null,tabId?:string):Node{
+ const pages=explicitPages(parent);const props={...node.props};
+ if(pages)delete props.tab_index;
+ return {...node,props,parent_id:parentId,tab_id:pages?(pages.some(p=>p.id===tabId)?tabId:node.parent_id===parentId&&pages.some(p=>p.id===node.tab_id)?node.tab_id:parent!.props.default_tab):undefined};
+}
+export function upgradeTabs(doc:Document,screenId:string,nodeId:string):Document{
+ return {...doc,screens:doc.screens.map(s=>{
+ if(s.id!==screenId)return s;const node=s.nodes.find(n=>n.id===nodeId);
+ if(!node||node.type!=='tabs'||explicitPages(node))return s;
+ const labels=Array.isArray(node.props.tab_labels)&&node.props.tab_labels.length?node.props.tab_labels:['Step 1','Step 2'];
+ const pages:TabPage[]=labels.map((label:string)=>({id:crypto.randomUUID(),label}));
+ const props={...node.props,pages,default_tab:pages[0].id};delete props.tab_labels;
+ return {...s,nodes:s.nodes.map(n=>n.id===nodeId?{...n,props}:n.parent_id===nodeId?assignTabParent(n,{...node,props},nodeId,pages[Number(n.props.tab_index)||0]?.id||pages[0].id):n)};
+ })};
+}
+export function deleteTabPage(doc:Document,screenId:string,nodeId:string,pageId:string):Document{
+ const s=doc.screens.find(s=>s.id===screenId),node=s?.nodes.find(n=>n.id===nodeId),pages=explicitPages(node);
+ if(!s||!node||!pages)return doc;
+ const remaining=pages.filter(p=>p.id!==pageId),available=remaining.filter(p=>p.enabled!==false&&p.visible!==false);
+ if(!available.length)return doc;
+ let next=doc;for(const child of s.nodes.filter(n=>n.parent_id===nodeId&&n.tab_id===pageId))next=removeNodeTree(next,screenId,child.id);
+ return updateNode(next,screenId,nodeId,n=>({...n,props:{...n.props,pages:remaining,default_tab:available.some(p=>p.id===n.props.default_tab)?n.props.default_tab:available[0].id}}));
+}
