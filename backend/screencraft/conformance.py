@@ -92,7 +92,9 @@ def validate_tab_ownership(nodes, version, warnings, sid):
         for key in ("preserve_state", "remember_selection", "lazy_load"):
             _require(key not in props or isinstance(props[key], bool), f"Invalid tab {key}: {nid}")
         containers[nid] = ids
-        warnings.append(f"Screen {sid}: explicit tab ownership on {nid} is validated; editor and export support are pending.")
+        for option in ("remember_selection", "lazy_load", "preserve_state"):
+            if option in props:
+                warnings.append(f"Screen {sid}: tab option {option} on {nid} is retained as metadata; custom state policy is not supported.")
     for node in nodes:
         parent = node.get("parent_id")
         if parent in containers:
