@@ -581,6 +581,16 @@ function renderNode(n,parent){const p=n.props||{},l=n.layout||{};let x;
  case 'modal':x=el('div');if(modal!==n.id)return; x.className='sc-modal';x.append(el('h3',p.label||'Dialog'));break;
  case 'tabs':case 'x-wizard':{
   x=el('section');x.className='sc-panel-container';x.dataset.panelKind=n.type;
+  if(n.type==='tabs'&&Array.isArray(p.pages)){
+   const pages=p.pages.filter(page=>page.visible!==false);
+   const available=pages.filter(page=>page.enabled!==false);
+   const selected=available.find(page=>page.id===panelState[n.id])||available.find(page=>page.id===p.default_tab)||available[0];
+   x._activeTabId=selected?.id;
+   const nav=el('nav');nav.className='sc-panel-nav';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Tabs');
+   pages.forEach(page=>{const btn=el('button',page.label);btn.type='button';btn.setAttribute('role','tab');btn.setAttribute('aria-selected',String(page.id===selected?.id));btn.disabled=page.enabled===false;btn.onclick=()=>{panelState[n.id]=page.id;render()};nav.append(btn)});
+   const content=el('div');content.className='sc-panel-content';content.setAttribute('role','tabpanel');x.append(nav,content);x._childContainer=content;
+   break;
+  }
   const labels=Array.isArray(p.tab_labels)&&p.tab_labels.length?p.tab_labels:['Step 1','Step 2'];
   const selected=Math.max(0,Math.min(labels.length-1,panelState[n.id]||0));
   const nav=el('nav');nav.setAttribute('aria-label',n.type==='tabs'?'Tabs':'Wizard steps');nav.className='sc-panel-nav';
@@ -700,7 +710,8 @@ function render(){root.replaceChildren();menu.replaceChildren();applyTheme();
  if(box._hideChildren)return;
  for(const child of s.nodes||[]){
   if(child.parent_id!==n.id)continue;
-  if((n.type==='tabs'||n.type==='x-wizard')&&(Number(child.props?.tab_index)||0)!==(panelState[n.id]||0))continue;
+  if(n.type==='tabs'&&Array.isArray(n.props?.pages)){if(child.tab_id!==box._activeTabId)continue;}
+  else if((n.type==='tabs'||n.type==='x-wizard')&&(Number(child.props?.tab_index)||0)!==(panelState[n.id]||0))continue;
   build(child,box._childContainer||box,new Set([...trail,n.id]));
  }
 }
