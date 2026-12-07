@@ -118,3 +118,6 @@ No runnable ScreenCraft application has been released.
 - Added format validation and targeted tests.
 - Updated user manual; live Univer/SheetBridge engine explicitly deferred.
 - State: changes committed on feature branch; tests, CI, approval and merge require verification.
+
+## Unreleased — editable tab pages
+- Adds opt-in stable page IDs, explicit child ownership, page editing and duplication, grouped layers, local preview and offline HTML switching, position and appearance controls, and SCRAFT 1.1.0 archive writing. Legacy tabs remain supported. Pending canonical approval and final acceptance.
