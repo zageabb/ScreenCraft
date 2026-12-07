@@ -409,3 +409,6 @@ Stable page editing, duplication, local canvas selection, styling, visibility, k
 
 ## Issue #39 — canonical adoption (2026-12-07)
 Application-Standard #7 merged; canonical catalogue 1.2.0 adopted at `0b545e28b6479d0aa0e78174af95ae3783b0517c`. Reference deletion acceptance passed on `bfdf09af`; catalogue adoption workflow 47781525839 passed all five jobs. Final head CI required before merge. Real-world Should Cost Intelligence conversion remains separate from the generic editor release; no confidential project data is included. Custom tab state policies remain unsupported and reported.
+
+## Issue #42 — canvas usability (2026-12-07)
+Implemented display-only zoom (25–200%), fit/reset, wheel zoom, pointer pan, zoom-aware drag/resize/drop, Design dialog visibility, authored control dimensions and supported SCRAFT minor detection. Branch CI through 089d93c7 passed (run 47818769974); dedicated browser acceptance in canvas-usability.spec.ts and documentation changes require fresh CI. No archive format change, dependencies or deployment modifications. Production acceptance remains outstanding.
