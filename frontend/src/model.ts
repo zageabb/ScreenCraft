@@ -55,7 +55,7 @@ export function upgradeTabs(doc:Document,screenId:string,nodeId:string):Document
  if(!node||node.type!=='tabs'||explicitPages(node))return s;
  const labels=Array.isArray(node.props.tab_labels)&&node.props.tab_labels.length?node.props.tab_labels:['Step 1','Step 2'];
  const pages:TabPage[]=labels.map((label:string)=>({id:crypto.randomUUID(),label}));
- const props={...node.props,pages,default_tab:pages[0].id};delete props.tab_labels;
+ const props:Record<string,any>={...node.props,pages,default_tab:pages[0].id};delete props.tab_labels;
  return {...s,nodes:s.nodes.map(n=>n.id===nodeId?{...n,props}:n.parent_id===nodeId?assignTabParent(n,{...node,props},nodeId,pages[Number(n.props.tab_index)||0]?.id||pages[0].id):n)};
  })};
 }
