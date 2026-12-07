@@ -67,3 +67,28 @@ export function deleteTabPage(doc:Document,screenId:string,nodeId:string,pageId:
  let next=doc;for(const child of s.nodes.filter(n=>n.parent_id===nodeId&&n.tab_id===pageId))next=removeNodeTree(next,screenId,child.id);
  return updateNode(next,screenId,nodeId,n=>({...n,props:{...n.props,pages:remaining,default_tab:available.some(p=>p.id===n.props.default_tab)?n.props.default_tab:available[0].id}}));
 }
+
+/** Copy a complete page as one transaction, preserving nested page ownership. */
+export function duplicateTabPage(doc:Document,screenId:string,nodeId:string,pageId:string):Document{
+ const screen=doc.screens.find(s=>s.id===screenId),node=screen?.nodes.find(n=>n.id===nodeId),pages=explicitPages(node);
+ const source=pages?.find(p=>p.id===pageId);
+ if(!screen||!node||!pages||!source||pages.length>=100)return doc;
+ const roots=screen.nodes.filter(n=>n.parent_id===nodeId&&n.tab_id===pageId);
+ const ids=new Set<string>();
+ for(const root of roots){ids.add(root.id);for(const id of descendants(screen,root.id))ids.add(id)}
+ if(screen.nodes.length+ids.size>500)return doc;
+ const page={...source,id:crypto.randomUUID(),label:source.label+' copy'};
+ const map=new Map([...ids].map(id=>[id,crypto.randomUUID()]));
+ const copies=screen.nodes.filter(n=>ids.has(n.id)).map(n=>{
+  const copy=cloneDoc(n);
+  copy.id=map.get(n.id)!;
+  if(n.parent_id===nodeId)copy.tab_id=page.id;
+  else if(n.parent_id&&map.has(n.parent_id))copy.parent_id=map.get(n.parent_id)!;
+  if(copy.action?.target_node&&map.has(copy.action.target_node))copy.action.target_node=map.get(copy.action.target_node);
+  if(copy.action?.field_bindings)copy.action.field_bindings=Object.fromEntries(Object.entries(copy.action.field_bindings).map(([field,id])=>[field,map.get(id)||id]));
+  for(const key of ['source_table_id','target_table_id'])if(typeof copy.props[key]==='string'&&map.has(copy.props[key]))copy.props[key]=map.get(copy.props[key]);
+  return copy;
+ });
+ const nextPages=[...pages];nextPages.splice(pages.indexOf(source)+1,0,page);
+ return {...doc,screens:doc.screens.map(s=>s.id!==screenId?s:{...s,nodes:[...s.nodes.map(n=>n.id===nodeId?{...n,props:{...n.props,pages:nextPages}}:n),...copies]})};
+}
