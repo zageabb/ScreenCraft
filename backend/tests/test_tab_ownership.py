@@ -68,3 +68,10 @@ def test_preserve_future_minor_version():
     manifest, restored, _ = read_document(make_document(app, manifest={"format_version":"1.5.0"}))
     assert manifest["format_version"] == "1.5.0"
     assert restored == app
+
+def test_supported_minor_has_no_future_version_warning():
+    from screencraft.conformance import validate_contract
+    for version, expected in [("1.1.0", False), ("1.2.0", True)]:
+        manifest, app, assets = read_document(make_document(explicit(), manifest={"format_version": version}))
+        warnings = validate_contract(manifest, app, assets, verify_assets=True)
+        assert any("newer v1 minor" in warning for warning in warnings) is expected

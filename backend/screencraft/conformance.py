@@ -117,7 +117,7 @@ def validate_contract(manifest: dict, app: dict, assets: dict | None = None, *, 
     _require(manifest.get("format") == "screencraft", "Not a screencraft document")
     version = manifest.get("format_version", "")
     _require(isinstance(version, str) and re.fullmatch(r"1\.\d+\.\d+", version) is not None, "Unsupported .scraft major version")
-    if tuple(int(x) for x in version.split("."))[1] > 0:
+    if tuple(int(x) for x in version.split("."))[1] > 1:
         warnings.append(f"Version {version} uses a newer v1 minor revision; unknown optional fields are retained.")
     _require(manifest.get("entry") == "application.json", "Invalid manifest entry")
     _ident(manifest.get("document_id"), "document_id")

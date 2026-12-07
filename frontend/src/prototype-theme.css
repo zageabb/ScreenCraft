@@ -56,3 +56,13 @@
 .sc-panel-container[data-tab-appearance="underline"]>.sc-panel-nav button[aria-selected="true"]{border-bottom-color:var(--sc-accent,#2563eb)}
 .sc-panel-container[data-tab-appearance="segmented"]>.sc-panel-nav{gap:0}
 .sc-panel-container[data-tab-appearance="segmented"]>.sc-panel-nav button{border-radius:0;margin:0}
+
+/* Authored control dimensions are the outer border box, not browser defaults. */
+.canvas-node[data-object-type="input"]>input,.canvas-node[data-object-type="x-number"]>input,.canvas-node[data-object-type="select"]>select,.canvas-node[data-object-type="x-textarea"]>textarea{width:100%;height:100%;min-width:0;min-height:0;max-width:100%;box-sizing:border-box;margin:0}
+.canvas-node[data-object-type="x-textarea"]>textarea{resize:none}
+.canvas-node[data-object-type="x-date"]>label,.canvas-node[data-object-type="x-time"]>label,.canvas-node[data-object-type="x-search"]>label{display:flex;align-items:center;gap:4px;width:100%;height:100%;box-sizing:border-box}
+.canvas-node[data-object-type="x-date"]>label>input,.canvas-node[data-object-type="x-time"]>label>input,.canvas-node[data-object-type="x-search"]>label>input{flex:1;min-width:0;max-width:100%;height:100%;margin:0;box-sizing:border-box}
+.canvas-zoom-frame{flex:none}
+
+/* Form controls own their border box; avoid the generic 4px object wrapper inset. */
+.canvas-node:is([data-object-type="input"],[data-object-type="select"],[data-object-type="x-number"],[data-object-type="x-textarea"],[data-object-type="x-date"],[data-object-type="x-time"],[data-object-type="x-search"]){padding:0}
