@@ -76,6 +76,9 @@ def interactive_html(app: dict, assets: dict | None = None) -> str:
 .sc-panel-container[data-tab-appearance="segmented"]>.sc-panel-nav{gap:0}
 .sc-panel-container[data-tab-appearance="segmented"]>.sc-panel-nav button{border-radius:0;margin:0}
 
+/* Authored form controls use their declared border-box dimensions without external margins. */
+.sc-node[data-object-type="input"],.sc-node[data-object-type="select"],.sc-node[data-object-type="x-number"],.sc-node[data-object-type="x-textarea"],.sc-node[data-object-type="x-date"],.sc-node[data-object-type="x-time"],.sc-node[data-object-type="x-search"]{margin:0;box-sizing:border-box;min-width:0;min-height:0}
+.sc-node[data-object-type="x-textarea"]{resize:none}
 </style></head><body><header><strong id="title"></strong><nav class="sc-menu" id="menu"></nav><small>Interactive prototype — no production actions</small></header><main id="root"></main><script type="application/json" id="sc-document">"""+payload+"""</script><script type="application/json" id="sc-assets">"""+asset_payload+"""</script><script>
 'use strict';
 const app=JSON.parse(document.getElementById('sc-document').textContent);
@@ -661,7 +664,7 @@ function renderNode(n,parent){const p=n.props||{},l=n.layout||{};let x;
  case 'x-kpi':case 'x-chart':x=metricView(n);break;
  default:x=el('section','Unsupported object: '+n.type+' (preserved in .scraft)');x.className='sc-unsupported';break;
  }
- x.dataset.nodeId=n.id;x.classList.add('sc-node');applyNodeStyle(n,x);
+ x.dataset.nodeId=n.id;x.dataset.objectType=n.type;x.classList.add('sc-node');applyNodeStyle(n,x);
  if(typeof l.width==='number')x.style.width=l.width+'px';else if(l.width==='fill')x.style.width='100%';
  if(x._hideChildren)x.style.height='40px';else if(typeof l.height==='number')x.style.height=l.height+'px';
  if(typeof l.max_height==='number')x.style.maxHeight=l.max_height+'px';
