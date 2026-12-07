@@ -406,3 +406,6 @@ Backend validates proposed SCRAFT 1.1.0 explicit pages, stable direct-child tab_
 
 ## Issue #39 — tab UI and export acceptance (2026-12-07)
 Stable page editing, duplication, local canvas selection, styling, visibility, keyboard navigation, offline export and layer grouping committed. GitHub Actions runs 47777820428 and 47777813007 for 36f280010bd9f2418008bad400a1aa07f7920a1f passed all ten jobs (Python, React, browser, container, docs). Dedicated browser tests exercise actual generated HTML and editor save payload. Manual updated; AI handover contract documented. Remaining: canonical approval, cross-reference/deletion robustness review, unsupported option diagnostics, expanded acceptance and real-world conversion. No live deployment or user acceptance claimed.
+
+## Issue #39 — canonical adoption (2026-12-07)
+Application-Standard #7 merged; canonical catalogue 1.2.0 adopted at `0b545e28b6479d0aa0e78174af95ae3783b0517c`. Reference deletion acceptance passed on `bfdf09af`; catalogue adoption workflow 47781525839 passed all five jobs. Final head CI required before merge. Real-world Should Cost Intelligence conversion remains separate from the generic editor release; no confidential project data is included. Custom tab state policies remain unsupported and reported.
