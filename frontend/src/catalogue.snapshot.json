@@ -1,8 +1,8 @@
 {
   "canonical_source": "zageabb/Application-Standard/standards/screencraft/object-catalogue.json",
-  "source_blob_sha": "324b975fc838b04e60b10dc9408f46a8d18d6ef1",
+  "source_blob_sha": "0a4db5578219e23bae50b46673917899340d1b68",
   "catalogue_id": "screencraft-object-catalogue",
-  "catalogue_version": "1.1.0",
+  "catalogue_version": "1.2.0",
   "objects": [
     {
       "id": "text",
@@ -144,16 +144,33 @@
       "id": "tabs",
       "category": "Navigation",
       "level": "core",
-      "description": "Switch between labelled panels",
+      "description": "Switch between labelled local pages within one screen",
       "container": {
         "supports_children": true,
         "allowed_child_roles": [
           "tab",
           "panel"
-        ]
+        ],
+        "page_ownership": {
+          "mode": "explicit-opt-in",
+          "page_descriptors": "props.pages",
+          "child_parent": "parent_id",
+          "child_page": "tab_id",
+          "scope": "container",
+          "navigation": "local",
+          "legacy": "props.tab_labels / props.tab_index"
+        }
       },
       "property_groups": [
-        "props.tabs",
+        "props.tab_labels",
+        "props.pages",
+        "props.default_tab",
+        "props.position",
+        "props.appearance",
+        "props.scroll_mode",
+        "props.preserve_state",
+        "props.remember_selection",
+        "props.lazy_load",
         "action"
       ],
       "unsupported_behavior": "preserve-and-warn"
