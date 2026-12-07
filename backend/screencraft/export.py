@@ -61,6 +61,21 @@ def interactive_html(app: dict, assets: dict | None = None) -> str:
 .sc-theme .sc-node[data-sc-border] > :is(button,input,select,textarea,.sc-box,.sc-card,.sc-panel-container,.sc-accordion,.sc-record-detail,.sc-data-extension,.sc-local-menu,.sc-breadcrumbs,.sc-advanced-diagram,.sc-advanced-timeline,.sc-advanced-file-preview)
 {border:1px solid var(--sc-object-border)!important}
 
+
+/* Explicit tab pages: shared editor/offline layout contract. */
+.sc-panel-container[data-explicit-tabs="true"]{display:flex;flex-direction:column;box-sizing:border-box;height:100%;min-height:0}
+.sc-panel-container[data-tab-position="bottom"]{flex-direction:column-reverse}
+.sc-panel-container[data-tab-position="left"]{flex-direction:row}
+.sc-panel-container[data-tab-position="right"]{flex-direction:row-reverse}
+.sc-panel-container[data-tab-position="left"]>.sc-panel-nav,.sc-panel-container[data-tab-position="right"]>.sc-panel-nav{flex-direction:column;flex-wrap:nowrap;max-width:40%;overflow:auto}
+.sc-panel-container[data-explicit-tabs="true"]>.sc-panel-content{flex:1;min-width:0;min-height:0;position:relative}
+.sc-panel-container[data-tab-scroll="independent"]>.sc-panel-content{overflow:auto}
+.sc-panel-container[data-explicit-tabs="true"]>.sc-panel-nav button[aria-selected="true"]{background:var(--sc-selected,#dbeafe);color:var(--sc-text,#172033);font-weight:600}
+.sc-panel-container[data-tab-appearance="underline"]>.sc-panel-nav button{border-radius:0;border:0;border-bottom:2px solid transparent}
+.sc-panel-container[data-tab-appearance="underline"]>.sc-panel-nav button[aria-selected="true"]{border-bottom-color:var(--sc-accent,#2563eb)}
+.sc-panel-container[data-tab-appearance="segmented"]>.sc-panel-nav{gap:0}
+.sc-panel-container[data-tab-appearance="segmented"]>.sc-panel-nav button{border-radius:0;margin:0}
+
 </style></head><body><header><strong id="title"></strong><nav class="sc-menu" id="menu"></nav><small>Interactive prototype — no production actions</small></header><main id="root"></main><script type="application/json" id="sc-document">"""+payload+"""</script><script type="application/json" id="sc-assets">"""+asset_payload+"""</script><script>
 'use strict';
 const app=JSON.parse(document.getElementById('sc-document').textContent);
@@ -581,6 +596,19 @@ function renderNode(n,parent){const p=n.props||{},l=n.layout||{};let x;
  case 'modal':x=el('div');if(modal!==n.id)return; x.className='sc-modal';x.append(el('h3',p.label||'Dialog'));break;
  case 'tabs':case 'x-wizard':{
   x=el('section');x.className='sc-panel-container';x.dataset.panelKind=n.type;
+  if(n.type==='tabs'&&Array.isArray(p.pages)){
+   const pages=p.pages.filter(page=>page.visible!==false);
+   const available=pages.filter(page=>page.enabled!==false);
+   const selected=available.find(page=>page.id===panelState[n.id])||available.find(page=>page.id===p.default_tab)||available[0];
+   x._activeTabId=selected?.id;x.dataset.explicitTabs='true';x.dataset.tabPosition=p.position||'top';x.dataset.tabAppearance=p.appearance||'standard';x.dataset.tabScroll=p.scroll_mode||'inherited';
+   const nav=el('nav');nav.className='sc-panel-nav';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Tabs');
+   const vertical=['left','right'].includes(p.position);nav.setAttribute('aria-orientation',vertical?'vertical':'horizontal');
+   pages.forEach(page=>{const btn=el('button',page.icon?page.icon+' '+page.label:page.label);btn.type='button';btn.setAttribute('role','tab');btn.setAttribute('aria-selected',String(page.id===selected?.id));btn.tabIndex=page.id===selected?.id?0:-1;btn.disabled=page.enabled===false;btn.onclick=()=>{panelState[n.id]=page.id;render()};nav.append(btn)});
+   nav.onkeydown=e=>{if(!available.length)return;const index=available.findIndex(page=>page.id===selected?.id);const delta=e.key===(vertical?'ArrowDown':'ArrowRight')?1:e.key===(vertical?'ArrowUp':'ArrowLeft')?-1:0;const target=e.key==='Home'?0:e.key==='End'?available.length-1:delta?(index+delta+available.length)%available.length:-1;if(target<0)return;e.preventDefault();panelState[n.id]=available[target].id;render();const activeButton=Array.from(document.querySelectorAll('[role="tab"]')).find(button=>button.dataset.tabOwner===n.id&&button.getAttribute('aria-selected')==='true');activeButton?.focus()};
+   Array.from(nav.children).forEach(button=>button.dataset.tabOwner=n.id);
+   const content=el('div');content.className='sc-panel-content';content.setAttribute('role','tabpanel');x.append(nav,content);x._childContainer=content;
+   break;
+  }
   const labels=Array.isArray(p.tab_labels)&&p.tab_labels.length?p.tab_labels:['Step 1','Step 2'];
   const selected=Math.max(0,Math.min(labels.length-1,panelState[n.id]||0));
   const nav=el('nav');nav.setAttribute('aria-label',n.type==='tabs'?'Tabs':'Wizard steps');nav.className='sc-panel-nav';
@@ -700,7 +728,8 @@ function render(){root.replaceChildren();menu.replaceChildren();applyTheme();
  if(box._hideChildren)return;
  for(const child of s.nodes||[]){
   if(child.parent_id!==n.id)continue;
-  if((n.type==='tabs'||n.type==='x-wizard')&&(Number(child.props?.tab_index)||0)!==(panelState[n.id]||0))continue;
+  if(n.type==='tabs'&&Array.isArray(n.props?.pages)){if(child.tab_id!==box._activeTabId)continue;}
+  else if((n.type==='tabs'||n.type==='x-wizard')&&(Number(child.props?.tab_index)||0)!==(panelState[n.id]||0))continue;
   build(child,box._childContainer||box,new Set([...trail,n.id]));
  }
 }

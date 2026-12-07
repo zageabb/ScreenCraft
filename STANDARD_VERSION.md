@@ -15,3 +15,9 @@
 - .scraft **container format remains v1**; the new object is an optional extension rather than a new core required field.
 - This is not evidence of a live embedded Univer engine. Production adoption requires editor/export tests and PR review.
 - Re-review catalogue hash and central version at merge to detect drift.
+
+## Explicit tab ownership adoption (2026-12-07)
+- Canonical Application-Standard PR #7 merged at `c3c0a8d78a26d9d31c57a166257813a89bc6afdc`.
+- Pinned catalogue 1.2.0, source blob `0a4db5578219e23bae50b46673917899340d1b68`, 40 object definitions.
+- Explicit tab archives use SCRAFT 1.1.0; legacy indexed tabs remain supported.
+- Unsupported custom state policies remain metadata with warnings. Adoption is not a production deployment.
