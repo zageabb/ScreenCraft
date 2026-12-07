@@ -66,3 +66,43 @@ test('editor reorder and duplication preserve stable page membership in saved do
  expect(copied.id).not.toBe('evidence');
  expect(doc.screen_order).toEqual(['home']);
 });
+
+test('deleting a tab removes descendants and reconciles external references',async({page})=>{
+ const fixture=structuredClone(app) as any;
+ fixture.datasets=[{id:'records',columns:[{id:'Name',type:'text'}],rows:[],persistence:'seed-reset'}];
+ fixture.screens[0].nodes.push(
+  {id:'tab-table',type:'table',parent_id:'results',tab_id:'a',props:{dataset_id:'records'},layout:layout(15,80,250,100)},
+  {id:'search',type:'x-search',parent_id:null,props:{target_table_id:'tab-table'},layout:layout(500,20,200,40)},
+  {id:'pagination',type:'x-pagination',parent_id:null,props:{target_table_id:'tab-table'},layout:layout(500,70,200,40)},
+  {id:'detail',type:'x-record-detail',parent_id:null,props:{source_table_id:'tab-table',dataset_id:'records'},layout:layout(500,120,200,150)},
+  {id:'submit',type:'button',parent_id:null,props:{label:'Submit'},action:{type:'add_mock_row',dataset_id:'records',field_bindings:{Name:'estimate'}},layout:layout(500,300,200,40)}
+ );
+ await page.route('**/api/**',async route=>{
+  const path=new URL(route.request().url()).pathname,method=route.request().method();
+  let json:any={error:'Not mocked'},status=200;
+  if(path==='/api/auth-mode')json={mode:'local'};
+  else if(path==='/api/me')json={username:'tester',id:'u1',is_admin:true};
+  else if(path==='/api/projects')json={projects:[{id:'p1',name:'Tabs test',revision:1,role:'owner'}]};
+  else if(path==='/api/projects/p1'&&method==='GET')json={id:'p1',revision:1,role:'owner',document:fixture};
+  else if(path==='/api/projects/p1'&&method==='PUT')json={revision:2};
+  else status=404;
+  await route.fulfill({status,contentType:'application/json',body:JSON.stringify(json)});
+ });
+ await page.goto('/');
+ await page.getByRole('button',{name:'Open',exact:true}).click();
+ await page.getByRole('tab',{name:'Internal'}).click();
+ page.once('dialog',dialog=>dialog.accept());
+ await page.getByRole('button',{name:'Delete tab',exact:true}).first().click();
+ const saved=page.waitForRequest(r=>r.url().endsWith('/api/projects/p1')&&r.method()==='PUT');
+ await page.getByRole('button',{name:'Save',exact:true}).click();
+ const nodes=(await saved).postDataJSON().document.screens[0].nodes;
+ const node=(id:string)=>nodes.find((n:any)=>n.id===id);
+ expect(node('estimate')).toBeUndefined();
+ expect(node('tab-table')).toBeUndefined();
+ expect(node('search').props.target_table_id).toBeUndefined();
+ expect(node('pagination').props.target_table_id).toBeUndefined();
+ expect(node('detail').props.source_table_id).toBeUndefined();
+ expect(node('submit').action).toBeUndefined();
+ expect(node('results').props.default_tab).toBe('b');
+ expect(node('evidence').tab_id).toBe('b');
+});
