@@ -121,3 +121,8 @@ No runnable ScreenCraft application has been released.
 
 ## Unreleased — editable tab pages
 - Adds opt-in stable page IDs, explicit child ownership, page editing and duplication, grouped layers, local preview and offline HTML switching, position and appearance controls, and SCRAFT 1.1.0 archive writing. Legacy tabs remain supported. Pending canonical approval and final acceptance.
+
+## Unreleased — canvas usability
+- Editor zoom, fit, reset, wheel zoom and pan; scaled object movement and resize.
+- Design dialog visibility controls; form controls respect authored bounds in editor and offline HTML.
+- Correct SCRAFT 1.1 compatibility warning while retaining future-minor warnings.
