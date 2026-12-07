@@ -13,7 +13,7 @@ export const catalogueInfo={source:catalogue.canonical_source,sha:catalogue.sour
 export function isContainer(type:string){return type!=='table'&&isSupported(type)&&!!catalogueEntries.find(o=>o.id===type)?.container?.supports_children}
 export function isSupported(type:string){return new Set(['text','button','input','select','checkbox','table','image','container','tabs','modal','x-card','x-grid','x-flex','x-toolbar','x-date','x-number','x-textarea','x-kpi','x-chart','x-editable-grid','x-spreadsheet','x-record-detail','x-time','x-radio','x-toggle','x-file-upload','x-search','x-tree','x-list','x-pagination','x-menu','x-breadcrumbs','x-schema-map','x-timeline','x-file-preview','x-diagram','x-accordion','x-wizard','x-sidebar','x-splitter']).has(type)}
 export function descendants(screen:Screen,nodeId:string){const result=new Set<string>();let frontier=[nodeId];while(frontier.length){const id=frontier.pop()!;for(const n of screen.nodes){if(n.parent_id===id&&!result.has(n.id)){result.add(n.id);frontier.push(n.id)}}}return result}
-export function removeNodeTree(doc:Document,screenId:string,nodeId:string){const screen=doc.screens.find(s=>s.id===screenId);if(!screen)return doc;const removed=descendants(screen,nodeId);removed.add(nodeId);return {...doc,screens:doc.screens.map(s=>s.id!==screenId?s:{...s,nodes:s.nodes.filter(n=>!removed.has(n.id)).map(n=>n.action?.target_node&&removed.has(n.action.target_node)?{...n,action:undefined}:n)})}}
+export function removeNodeTree(doc:Document,screenId:string,nodeId:string){const screen=doc.screens.find(s=>s.id===screenId);if(!screen)return doc;const removed=descendants(screen,nodeId);removed.add(nodeId);return {...doc,screens:doc.screens.map(s=>s.id!==screenId?s:{...s,nodes:s.nodes.filter(n=>!removed.has(n.id)).map(n=>reconcileDeletedReferences(n,removed))})}}
 export function reparentNode(doc:Document,screenId:string,nodeId:string,parentId:string|null){const s=doc.screens.find(s=>s.id===screenId);if(!s)return doc;const node=s.nodes.find(n=>n.id===nodeId);if(!node||parentId===nodeId)return doc;if(parentId){const parent=s.nodes.find(n=>n.id===parentId);if(!parent||!isContainer(parent.type)||descendants(s,nodeId).has(parentId))return doc}return updateNode(doc,screenId,nodeId,n=>assignTabParent({...n,layout:{...n.layout,x:24,y:24}},s.nodes.find(p=>p.id===parentId),parentId))}
 export function reorderScreen(doc:Document,screenId:string,direction:-1|1){const order=[...doc.screen_order];const i=order.indexOf(screenId);const j=i+direction;if(i<0||j<0||j>=order.length)return doc;[order[i],order[j]]=[order[j],order[i]];return {...doc,screen_order:order}}
 /** Remove a screen without orphaning navigation actions or the document entry screen. */
@@ -91,4 +91,18 @@ export function duplicateTabPage(doc:Document,screenId:string,nodeId:string,page
  });
  const nextPages=[...pages];nextPages.splice(pages.indexOf(source)+1,0,page);
  return {...doc,screens:doc.screens.map(s=>s.id!==screenId?s:{...s,nodes:[...s.nodes.map(n=>n.id===nodeId?{...n,props:{...n.props,pages:nextPages}}:n),...copies]})};
+}
+
+/** Clear known node references after deleting a subtree, never silently retarget them. */
+export function reconcileDeletedReferences(node:Node,removed:Set<string>):Node{
+ const props={...node.props};let action=node.action;
+ for(const key of ['source_table_id','target_table_id']){
+  if(typeof props[key]==='string'&&removed.has(props[key]))delete props[key];
+ }
+ if(action?.target_node&&removed.has(action.target_node))action=undefined;
+ if(action?.field_bindings&&Object.values(action.field_bindings).some(id=>removed.has(id))){
+  // Disable the action rather than inserting an incomplete record after a bound input disappears.
+  action=undefined;
+ }
+ return {...node,props,action};
 }
